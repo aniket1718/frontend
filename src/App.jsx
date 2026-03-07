@@ -1,7 +1,14 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 
-const API_BASE_URL = "http://localhost:8000"; 
+// ✅ AUTO-DETECTS LOCAL/PRODUCTION - Works everywhere!
+const getApiUrl = () => {
+  return import.meta.env.DEV 
+    ? "http://localhost:8000"
+    : "https://node-branchcomparasion.onrender.com";
+};
+
+const API_BASE_URL = getApiUrl();
 
 function App() {
   const [activeTab, setActiveTab] = useState("compare");
@@ -23,108 +30,95 @@ function App() {
 
   const fetchBranches = async () => {
     try {
-      const res = await axios.get(`${API_BASE_URL}/api/branches`);
+      const res = await axios.get(`${API_BASE_URL}/api/branches`, { timeout: 10000 });
       const cleanBranches = res.data.filter(b => b.name !== 'Vs');
       setDbBranches(cleanBranches);
     } catch (err) { 
-      console.error("Backend error");
+      console.error("Backend error:", err.message);
     }
   };
 
   const handleCompare = async () => {
     if(!branch1 || !branch2) return alert("Please select two branches");
+    if(branch1 === branch2) return alert("Please select DIFFERENT branches!");
+    
     setLoading(true);
     try {
       const res = await axios.post(`${API_BASE_URL}/api/compare`, { branch1, branch2 });
       setResult(res.data.result);
     } catch (err) { 
-      alert("Compare failed");
+      console.error("Compare error:", err);
+      alert("Compare failed. Check console.");
     }
     setLoading(false);
   };
 
-  const handleUserFormSubmit = (e) => {
+  const handleUserFormSubmit = async (e) => {
     e.preventDefault();
-    if (userName && userCollege && userDegree) {
-      alert(`Thank you ${userName} from ${userCollege}! 🎓`);
-      setUserName(""); setUserCollege(""); setUserDegree(""); setUserSkills("");
+    
+    if (!userName || !userCollege || !userDegree) {
+      return alert("Please fill Name, College, and Degree");
+    }
+
+    try {
+      await axios.post(`${API_BASE_URL}/api/save-user`, {
+        name: userName,
+        college: userCollege,
+        degree: userDegree,
+        skills: userSkills
+      });
+      
+      alert(`✅ Thank you ${userName} from ${userCollege}!\nSaved to database! 🎓`);
+      
+      setUserName(""); 
+      setUserCollege(""); 
+      setUserDegree(""); 
+      setUserSkills("");
       setActiveTab("compare");
-    } else {
-      alert("Please fill required fields");
+      
+    } catch (err) {
+      console.error("Save error:", err);
+      alert("Failed to save. Check if backend has /api/save-user route.");
     }
   };
 
-  // === YOUR ORIGINAL STYLES ===
   const inputStyle = { 
-    padding: "14px", 
-    margin: "10px 0", 
-    width: "100%", 
-    maxWidth: "400px", 
-    borderRadius: "10px", 
-    border: "none", 
-    fontSize: "16px",
-    display: "block",
-    marginLeft: "auto",
-    marginRight: "auto",
-    background: "rgba(255,255,255,0.9)",
-    color: "#333"
+    padding: "14px", margin: "10px 0", width: "100%", maxWidth: "400px", 
+    borderRadius: "10px", border: "none", fontSize: "16px", display: "block",
+    marginLeft: "auto", marginRight: "auto", background: "rgba(255,255,255,0.9)", color: "#333"
   };
 
   const selectStyle = {
-    ...inputStyle,
-    padding: "16px 20px",
-    background: "rgba(255,255,255,0.95)",
-    color: "#1f2937",
-    border: "2px solid rgba(255,255,255,0.3)"
+    ...inputStyle, padding: "16px 20px", background: "rgba(255,255,255,0.95)",
+    color: "#1f2937", border: "2px solid rgba(255,255,255,0.3)"
   };
 
   const mainBtnStyle = { 
-    padding: "16px 50px", 
-    background: "linear-gradient(135deg, #2563eb, #7c3aed)", 
-    color: "white", 
-    border: "none", 
-    borderRadius: "50px", 
-    cursor: "pointer", 
-    marginTop: "20px",
-    fontSize: "1.1rem",
-    fontWeight: "bold"
+    padding: "16px 50px", background: "linear-gradient(135deg, #2563eb, #7c3aed)", 
+    color: "white", border: "none", borderRadius: "50px", cursor: "pointer", 
+    marginTop: "20px", fontSize: "1.1rem", fontWeight: "bold"
   };
 
   const backBtnStyle = {
-    marginTop: "20px", 
-    padding: "10px 20px", 
-    background: "#edf2f7", 
-    border: "none", 
-    borderRadius: "8px", 
-    cursor: "pointer", 
-    fontWeight: "bold"
+    marginTop: "20px", padding: "10px 20px", background: "#edf2f7", 
+    border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "bold"
   };
 
   const tabBtnStyle = (active) => ({
-    padding: "10px 25px", 
-    background: active ? "white" : "rgba(255,255,255,0.1)", 
-    color: active ? "#1e3a8a" : "white",
-    border: "1px solid rgba(255,255,255,0.4)", 
-    borderRadius: "12px", 
-    cursor: "pointer",
-    fontWeight: "bold"
+    padding: "10px 25px", background: active ? "white" : "rgba(255,255,255,0.1)", 
+    color: active ? "#1e3a8a" : "white", border: "1px solid rgba(255,255,255,0.4)", 
+    borderRadius: "12px", cursor: "pointer", fontWeight: "bold"
   });
 
   const mirrorBoxStyle = {
-    background: "rgba(255, 255, 255, 0.12)", 
-    padding: "50px 30px", 
-    borderRadius: "24px",
-    border: "1px solid rgba(255, 255, 255, 0.2)", 
+    background: "rgba(255, 255, 255, 0.12)", padding: "50px 30px", 
+    borderRadius: "24px", border: "1px solid rgba(255, 255, 255, 0.2)", 
     boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)"
   };
 
   const resultBoxStyle = {
-    background: "rgba(255,255,255,0.95)", 
-    color: "#1a202c", 
-    padding: "30px", 
-    borderRadius: "15px", 
-    textAlign: "left", 
-    boxShadow: "0 10px 30px rgba(0,0,0,0.5)"
+    background: "rgba(255,255,255,0.95)", color: "#1a202c", padding: "30px", 
+    borderRadius: "15px", textAlign: "left", boxShadow: "0 10px 30px rgba(0,0,0,0.5)"
   };
 
   return (
@@ -140,7 +134,6 @@ function App() {
           Engineering Branch Expert
         </h1>
 
-        {/* TABS: Compare + User Form (No Contact in start) */}
         <div style={{ marginBottom: "30px", display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
           <button onClick={() => {setActiveTab("compare"); setResult("");}} style={tabBtnStyle(activeTab === "compare")}>
             ⚖️ Compare Branches
@@ -150,7 +143,6 @@ function App() {
           </button>
         </div>
 
-        {/* COMPARE TAB */}
         {activeTab === "compare" && (
           <div style={mirrorBoxStyle}>
             {!result ? (
@@ -187,7 +179,6 @@ function App() {
           </div>
         )}
 
-        {/* USER INFO FORM TAB (Replaces Add Branch) */}
         {activeTab === "user" && (
           <div style={mirrorBoxStyle}>
             <h3 style={{ marginBottom: "25px" }}>👤 Student Information</h3>
@@ -219,10 +210,7 @@ function App() {
                 onChange={(e) => setUserSkills(e.target.value)}
                 style={inputStyle} 
               />
-              <button 
-                type="submit" 
-                style={{...mainBtnStyle, width: "100%", background: "#10b981"}}
-              >
+              <button type="submit" style={{...mainBtnStyle, width: "100%", background: "#10b981"}}>
                 ✅ Submit Information
               </button>
             </form>
