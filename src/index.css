@@ -12,6 +12,17 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* *{
+  <style>
+html, body, #root {
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+</style> */
+
+}
 
 a {
   font-weight: 500;
@@ -66,3 +77,5 @@ button:focus-visible {
     background-color: #f9f9f9;
   }
 }
+
+
